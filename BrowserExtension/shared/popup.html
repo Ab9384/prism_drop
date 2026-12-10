@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PrismDrop</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo">↓</div>
+      <div>
+        <h1>PrismDrop</h1>
+        <p id="status" class="status">Checking app…</p>
+      </div>
+    </div>
+    <button id="ping-btn" class="pill-btn" title="Check native app connection">Ping</button>
+  </header>
+
+  <div class="toggle-row">
+    <label for="intercept-toggle">Auto-capture all browser downloads</label>
+    <input id="intercept-toggle" type="checkbox" checked />
+  </div>
+
+  <div id="drm-banner" class="drm-banner hidden"></div>
+
+  <main id="list" class="list">
+    <div class="empty">Play a video on this tab to detect streams.</div>
+  </main>
+
+  <footer class="footer">
+    <button id="grab-page" class="primary-btn">Inspect Current Page in PrismDrop</button>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

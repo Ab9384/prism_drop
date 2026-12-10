@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "PrismDrop Download Manager",
+  "version": "1.1.0",
+  "author": "Abhishek Bhardwaj",
+  "description": "Universal macOS download manager: captures all browser downloads, videos, audio, and magnet links with PrismDrop.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr/ezQydf+RqtmN1Ab3ITlTEd7a+amo19MDP/1IvgLPND8atBBFi9G/zmuUh2cpvGwjxOwJgivKxTATxQC1Wa67SiMsCvUHGBp1tCQ5QVIFN8NxcRI+OTDOLmfTOnrCIC5taBcbSXTDCEUdCirgJPsq9qybmqgRQOi5mzooRx2hpLgfEI5jTpKIvsz93/P3NCRC0so5u9JEVcfhysifGP8mdkUTaPnQMLUSCujyxfVo2Jk85yxV3jApIi6CU7xgH51hZJktKNsW2Ybl4W0EOJNI25rgAZFJWb7YLr/vSoKtz3iKXNYcL2HXcfudMEVSXQvKwy18jOX4pxdGtsBQyaJQIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "PrismDrop",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "permissions": [
+    "downloads",
+    "webRequest",
+    "nativeMessaging",
+    "storage",
+    "tabs",
+    "cookies",
+    "contextMenus",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["page-hook.js"],
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["page-hook.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

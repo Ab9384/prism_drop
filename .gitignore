@@ -1,0 +1,28 @@
+# macOS & Finder
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# SwiftPM & Xcode
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Build & Release Artifacts (upload release/*.dmg & release/*.zip to GitHub Releases)
+dist/
+release/
+BrowserExtension/dist/
+
+# Bundled third-party binaries (>30MB each; fetched via Vendor/ and bundled into .dmg)
+Vendor/ffmpeg
+Vendor/yt-dlp
+Vendor/rqbit
+
+# Private signing keys (never commit private keys)
+*.pem
+*.p12
+*.mobileprovision
