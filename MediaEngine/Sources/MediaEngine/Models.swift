@@ -331,16 +331,26 @@ public struct VideoVariant: Codable, Sendable, Identifiable, Hashable {
         self.source = source
     }
 
+    /// Short-edge pixel dimension (handles both 16:9 landscape and 9:16 portrait Shorts cleanly).
+    private var standardResolution: Int? {
+        switch (width, height) {
+        case let (w?, h?): return min(w, h)
+        case let (_, h?): return h
+        case let (w?, _): return w
+        default: return nil
+        }
+    }
+
     /// "2160p60 · 4K", "1080p", "Original"…
     public var qualityLabel: String {
-        guard let h = height else { return bandwidth.map { "\(Self.formatBitrate($0))" } ?? "Original" }
+        guard let h = standardResolution else { return bandwidth.map { "\(Self.formatBitrate($0))" } ?? "Original" }
         var label = "\(h)p"
         if let fps = frameRate, fps > 31 { label += "\(Int(fps.rounded()))" }
         return label
     }
 
     public var tierBadge: String? {
-        guard let h = height else { return nil }
+        guard let h = standardResolution else { return nil }
         switch h {
         case 2000...: return "4K"
         case 1400..<2000: return "2K"

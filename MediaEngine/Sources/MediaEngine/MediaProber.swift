@@ -372,7 +372,7 @@ public struct MediaProber: Sendable {
         var audios: [AudioTrack] = []
 
         for f in allFormats {
-            guard let urlStr = f["url"] as? String, let mediaURL = URL(string: urlStr) else { continue }
+            guard let urlStr = f["url"] as? String, URL(string: urlStr) != nil else { continue }
             let rawMime = (f["mimeType"] as? String ?? "")
             let mimeParts = rawMime.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
             let baseMime = mimeParts.first?.lowercased() ?? ""
@@ -383,9 +383,21 @@ public struct MediaProber: Sendable {
                     .trimmingCharacters(in: CharacterSet(charactersIn: "\"' "))
             }
 
-            let itag = (f["itag"] as? Int).map(String.init) ?? UUID().uuidString
+            guard let itagInt = f["itag"] as? Int else { continue }
+            let itag = String(itagInt)
             let bitrate = (f["averageBitrate"] as? Int) ?? (f["bitrate"] as? Int)
-            let isMuxed = muxed.contains { ($0["itag"] as? Int) == (f["itag"] as? Int) }
+            let contentLength = (f["contentLength"] as? String).flatMap(Int64.init)
+                ?? (f["contentLength"] as? Int64)
+                ?? (f["contentLength"] as? Int).map(Int64.init)
+            let isMuxed = muxed.contains { ($0["itag"] as? Int) == itagInt }
+            // Probe is ~0.5s via Innertube, while actual download uses yt-dlp + exact itag & byte size
+            // so YouTube's PO-token / GVS anti-403 handling completes 100% reliably.
+            let trackSource: TrackSource = .ytdlp(
+                pageURL: stream.url,
+                formatID: itag,
+                infoJSONPath: nil,
+                expectedBytes: contentLength
+            )
 
             if baseMime.hasPrefix("video/") {
                 let width = f["width"] as? Int
@@ -400,7 +412,7 @@ public struct MediaProber: Sendable {
                     codecs: codecs,
                     mimeType: baseMime,
                     hasMuxedAudio: isMuxed,
-                    source: .progressive(mediaURL)
+                    source: trackSource
                 ))
             } else if baseMime.hasPrefix("audio/") {
                 let ext = baseMime.contains("mp4") ? "M4A" : (baseMime.contains("webm") ? "WEBM" : "")
@@ -414,7 +426,7 @@ public struct MediaProber: Sendable {
                     bandwidth: bitrate,
                     codecs: codecs,
                     isDefault: false,
-                    source: .progressive(mediaURL)
+                    source: trackSource
                 ))
             }
         }
@@ -446,7 +458,6 @@ public struct MediaProber: Sendable {
         guard !finalVideos.isEmpty || !finalAudios.isEmpty else { return nil }
 
         var resolved = stream
-        resolved.context = RequestContext(headers: ["User-Agent": iosUA])
         resolved.pageTitle = title
         resolved.durationHint = duration
         resolved.kind = .progressive
