@@ -689,12 +689,13 @@ private struct DownloadRowCard: View {
                             .buttonStyle(GlassPillButtonStyle(prominent: true, tint: .orange))
                     case .completed:
                         if let url = item.outputURL, FileManager.default.fileExists(atPath: url.path) {
+                            let action = primaryOpenAction(for: url)
                             Button {
                                 NSWorkspace.shared.open(url)
                             } label: {
-                                Label("Play", systemImage: "play.fill")
+                                Label(action.title, systemImage: action.icon)
                             }
-                            .buttonStyle(GlassPillButtonStyle(prominent: true, tint: .green))
+                            .buttonStyle(GlassPillButtonStyle(prominent: true, tint: action.tint))
                             Button(action: onReveal) { Label(item.isIncognito ? "Open Vault in Finder" : "Reveal in Finder", systemImage: item.isIncognito ? "lock.open" : "folder") }
                                 .buttonStyle(GlassPillButtonStyle())
                             if let onMoveToVault {
@@ -736,6 +737,32 @@ private struct DownloadRowCard: View {
         .onTapGesture {
             if selectionMode { onToggleSelect?() }
         }
+    }
+
+    private func primaryOpenAction(for url: URL) -> (title: String, icon: String, tint: Color) {
+        let ext = url.pathExtension.lowercased()
+        if item.category == .video || item.category == .audio || [
+            "mp4", "m4v", "mov", "mkv", "webm", "avi", "ts", "flv", "wmv",
+            "mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "aiff"
+        ].contains(ext) {
+            return ("Play", "play.fill", .green)
+        }
+        if ["pkg", "mpkg"].contains(ext) {
+            return ("Install", "shippingbox.fill", .blue)
+        }
+        if ["dmg", "iso"].contains(ext) {
+            return ("Mount", "opticaldiscdrive.fill", .blue)
+        }
+        if ["zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar"].contains(ext) {
+            return ("Extract", "archivebox.fill", .indigo)
+        }
+        if ["png", "jpg", "jpeg", "gif", "webp", "heic", "svg", "tiff", "bmp", "icns"].contains(ext) {
+            return ("View", "eye.fill", .cyan)
+        }
+        if ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "rtf", "csv", "epub", "pages", "numbers", "key"].contains(ext) {
+            return ("Open", "doc.text.fill", .blue)
+        }
+        return ("Open", "arrow.up.forward.app.fill", .blue)
     }
 
     private var statusSubtitle: String {
