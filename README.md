@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="#-download--install">Download DMG</a> •
+  <a href="#-download--install">Quick Install</a> •
   <a href="#-screenshots">Screenshots</a> •
   <a href="#-browser-installation-guide">Browser Setup</a> •
   <a href="#-encrypted-incognito-vault">Encrypted Vault</a> •
@@ -65,22 +65,27 @@
 
 ## 📦 Download & Install
 
-Download the latest release artifacts from **[GitHub Releases](../../releases/latest)**:
+### Option 1 — One-Line Installer *(Recommended — Zero Gatekeeper Friction)*
 
-| Artifact | Purpose |
-| --- | --- |
-| **`PrismDrop-1.0.0-macOS-arm64.dmg`** | Complete macOS app bundle (includes Safari Web Extension, Native Messaging Host, `ffmpeg`, `yt-dlp`, `rqbit`, and `Install Browser Bridge.command`) |
-| **`PrismDrop-Chromium-Extension-1.0.0.zip`** | Companion Manifest V3 extension for Chrome, Brave, Arc, Edge, Vivaldi, and Chromium |
-| **`SHA256SUMS.txt`** | SHA-256 integrity checksums for verification |
+Paste this into **Terminal** to download, verify SHA-256, install `/Applications/PrismDrop.app`, register Safari & Chromium bridges, and launch PrismDrop automatically:
 
-### Quick macOS Install
-1. Open **`PrismDrop-1.0.0-macOS-arm64.dmg`**.
-2. Drag **`PrismDrop.app`** into the **`Applications`** folder.
-3. Launch **PrismDrop** from `/Applications` once (this registers the `prismdrop://` URL handler, `magnet:` handler, and the bundled Safari Web Extension).
-4. *(Optional)* Verify integrity before opening:
-   ```bash
-   shasum -a 256 -c SHA256SUMS.txt
-   ```
+```bash
+curl -fsSL https://raw.githubusercontent.com/Ab9384/prism_drop/main/install.sh | bash
+```
+
+### Option 2 — Direct Download (`.pkg` Installer or Portable `.zip`)
+
+Download directly from **[GitHub Releases](https://github.com/Ab9384/prism_drop/releases/latest)**:
+
+| Format | Direct Download | What It Does |
+| --- | --- | --- |
+| **macOS Installer (`.pkg`)** | [`PrismDrop-macOS-arm64.pkg`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-macOS-arm64.pkg) | Guided macOS Installer wizard — installs `PrismDrop.app`, registers Safari extension, and configures Chrome/Brave/Arc/Edge/Vivaldi automatically |
+| **Portable Archive (`.zip`)** | [`PrismDrop-macOS-arm64.zip`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-macOS-arm64.zip) | Double-click to unzip and drag `PrismDrop.app` into `/Applications` |
+| **Chromium Extension (`.zip`)** | [`PrismDrop-Chromium-Extension.zip`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-Chromium-Extension.zip) | Companion Manifest V3 extension (also pre-extracted automatically by the one-line installer & `.pkg`) |
+| **Checksums** | [`SHA256SUMS.txt`](https://github.com/Ab9384/prism_drop/releases/latest/download/SHA256SUMS.txt) | SHA-256 verification hashes |
+
+> **If macOS says *"Apple could not verify PrismDrop"* when opening a browser-downloaded `.pkg` or `.zip`:**  
+> Right-click the `.pkg` (or `PrismDrop.app`) → **Open** → **Open**, or run `xattr -dr com.apple.quarantine /Applications/PrismDrop.app` (the one-line installer handles this automatically).
 
 ---
 
@@ -100,14 +105,14 @@ The Safari Web Extension is bundled directly inside `PrismDrop.app` — no separ
 ### 2. Google Chrome, Brave, Arc, Microsoft Edge, Vivaldi & Chromium
 All Chromium-based browsers share the same Manifest V3 extension and Native Messaging bridge:
 
-1. **Install the Native Messaging Bridge** (connects your browser to `PrismDrop.app` and enables cold-launching):
-   - Double-click **`Install Browser Bridge.command`** inside the mounted DMG, **or** run:
+1. **Install the Native Messaging Bridge** (already done automatically if you used the One-Line Installer or `.pkg`!):
+   - If you installed manually from `.zip`, run:
      ```bash
      ./Scripts/install-native-host.sh /Applications/PrismDrop.app/Contents/MacOS/prismdrop-host
      ```
-   - This automatically registers `com.prismdrop.host.json` for Chrome, Brave, Edge, Arc, Vivaldi, and Chromium.
+   - This registers `com.prismdrop.host.json` for Chrome, Brave, Edge, Arc, Vivaldi, and Chromium.
 2. **Load the Extension:**
-   - Unzip **`PrismDrop-Chromium-Extension-1.0.0.zip`** (or use `BrowserExtension/dist/chromium` if building from source).
+   - The extension is already extracted at `~/Library/Application Support/PrismDrop/ChromiumExtension` (or unzip `PrismDrop-Chromium-Extension.zip`).
    - Open your browser's extensions page:
      - **Google Chrome:** `chrome://extensions`
      - **Brave:** `brave://extensions`
@@ -161,8 +166,8 @@ swift test --disable-sandbox
 # 2. Build PrismDrop.app (Swift app + Native Host + Safari Web Extension + Chromium Extension)
 ./Scripts/build-app-bundle.sh
 
-# 3. Package downloadable DMG, Chromium extension ZIP & SHA-256 checksums into release/
-./Scripts/build-dmg.sh 1.0.0
+# 3. Package macOS .pkg installer, portable .zip, Chromium extension .zip & SHA-256 checksums into release/
+./Scripts/build-release.sh 1.0.1
 ```
 
 > **Note on Bundled Binaries:** To keep the Git repository lightweight (under GitHub's 100 MB file limit), the prebuilt `Vendor/ffmpeg`, `Vendor/yt-dlp`, and `Vendor/rqbit` binaries are excluded from Git and packaged directly into the downloadable `.dmg` in [GitHub Releases](../../releases/latest). Place macOS arm64/universal binaries of `ffmpeg`, `yt-dlp`, and `rqbit` in `Vendor/` before running `./Scripts/build-app-bundle.sh` to build a fully self-contained bundle from source.

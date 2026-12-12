@@ -6,15 +6,26 @@ This guide walks through installing **PrismDrop** on macOS and connecting it to 
 
 ## 1. Install PrismDrop on macOS
 
-1. Download **`PrismDrop-1.0.0-macOS-arm64.dmg`** from the [Releases](../../releases/latest) page.
-2. Double-click the `.dmg` and drag **`PrismDrop.app`** into **`Applications`**.
-3. Open **PrismDrop** from `/Applications` once.
-   - This registers:
-     - The `prismdrop://` custom URL scheme
-     - The `magnet:` BitTorrent link handler
-     - The bundled **PrismDrop Safari Web Extension**
-4. If macOS Gatekeeper warns about an unsigned/developer build on first launch:
-   - Right-click **`PrismDrop.app`** in `/Applications` → **Open** → **Open** (or allow it in **System Settings → Privacy & Security**).
+### Option A — One-Line Installer *(Fastest & Recommended)*
+Run in **Terminal**:
+```bash
+curl -fsSL https://raw.githubusercontent.com/Ab9384/prism_drop/main/install.sh | bash
+```
+This automatically downloads the latest release, verifies SHA-256, installs `/Applications/PrismDrop.app`, strips browser quarantine, registers the Safari Web Extension, installs the Chromium Native Messaging bridge for all browsers, and places the Chromium extension at `~/Library/Application Support/PrismDrop/ChromiumExtension`.
+
+### Option B — Guided macOS Installer (`.pkg`)
+1. Download **[`PrismDrop-macOS-arm64.pkg`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-macOS-arm64.pkg)**.
+2. Right-click **`PrismDrop-macOS-arm64.pkg`** → **Open** → **Open** (bypasses macOS Gatekeeper warning for open-source builds).
+3. Click **Continue → Install**. The installer automatically installs `PrismDrop.app` into `/Applications`, registers the Safari extension, and configures Chrome/Brave/Arc/Edge/Vivaldi.
+
+### Option C — Portable Archive (`.zip`)
+1. Download **[`PrismDrop-macOS-arm64.zip`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-macOS-arm64.zip)** and double-click to unzip.
+2. Drag **`PrismDrop.app`** into `/Applications`.
+3. Clear Gatekeeper quarantine and launch:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/PrismDrop.app
+   open /Applications/PrismDrop.app
+   ```
 
 ---
 
@@ -45,12 +56,12 @@ PrismDrop ships with a native **Safari Web Extension** (`PrismDropSafariExtensio
 All Chromium-based browsers use the same **Manifest V3 extension** and **Native Messaging Host** (`com.prismdrop.host`).
 
 ### Step A — Install the Native Messaging Bridge
-Choose either option:
-- **From the DMG:** Double-click **`Install Browser Bridge.command`** inside the mounted `PrismDrop` disk image.
-- **From Terminal:**
-  ```bash
-  ./Scripts/install-native-host.sh /Applications/PrismDrop.app/Contents/MacOS/prismdrop-host
-  ```
+If you used the **One-Line Installer** or **`.pkg` Installer**, this step is **already done**!
+
+If you installed manually from `.zip`, run:
+```bash
+./Scripts/install-native-host.sh /Applications/PrismDrop.app/Contents/MacOS/prismdrop-host
+```
 
 This writes `com.prismdrop.host.json` to all detected Chromium browsers on your Mac:
 - `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`
@@ -62,7 +73,7 @@ This writes `com.prismdrop.host.json` to all detected Chromium browsers on your 
 
 ### Step B — Load the Extension in Your Browser
 
-1. Download and unzip **`PrismDrop-Chromium-Extension-1.0.0.zip`** (this creates a `chromium/` folder).
+1. Use the pre-extracted folder at `~/Library/Application Support/PrismDrop/ChromiumExtension` (or download and unzip **`PrismDrop-Chromium-Extension.zip`**).
 2. Open your browser's Extensions page:
    - **Google Chrome:** `chrome://extensions`
    - **Brave:** `brave://extensions`
