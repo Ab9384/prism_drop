@@ -473,10 +473,8 @@ struct MainWindowView: View {
                     LazyVStack(spacing: 12) {
                         switch activeTab {
                         case .all:
-                            ForEach(inProgress) { downloadCard(for: $0) }
-                            ForEach(videos) { downloadCard(for: $0) }
-                            ForEach(audios) { downloadCard(for: $0) }
-                            ForEach(files) { downloadCard(for: $0) }
+                            let orderedAll = inProgress + videos + audios + files
+                            ForEach(orderedAll) { downloadCard(for: $0) }
                             ForEach(torrents) { TorrentRowCard(item: $0, store: torrentStore) }
                         case .inProgress:
                             ForEach(inProgress) { downloadCard(for: $0) }

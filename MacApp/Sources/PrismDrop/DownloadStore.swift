@@ -163,6 +163,7 @@ final class DownloadStore {
     }
 
     private var activeTasks: [UUID: Task<Void, Never>] = [:]
+    private var lastProgressUIUpdate: [UUID: CFAbsoluteTime] = [:]
     private var ipcServer: IPCServer?
     private var speedTimer: Task<Void, Never>?
 
@@ -426,7 +427,13 @@ final class DownloadStore {
     func pause(_ id: UUID) {
         activeTasks[id]?.cancel()
         activeTasks[id] = nil
+        lastProgressUIUpdate.removeValue(forKey: id)
         if let idx = items.firstIndex(where: { $0.id == id }), items[idx].status == .downloading || items[idx].status == .queued {
+            if let p = liveProgress[id] {
+                items[idx].lastBytesReceived = p.bytesReceived
+                items[idx].lastTotalBytes = p.totalBytes
+                items[idx].lastFraction = p.fraction
+            }
             items[idx].status = .paused
             saveLibrary()
         }
@@ -508,12 +515,16 @@ final class DownloadStore {
                     onProgress: { [weak self] progress in
                         Task { @MainActor [weak self] in
                             guard let self else { return }
+                            guard let idx = self.items.firstIndex(where: { $0.id == id }),
+                                  self.items[idx].status == .downloading else { return }
+                            let now = CFAbsoluteTimeGetCurrent()
+                            let prevPhase = self.liveProgress[id]?.phase
+                            let lastTick = self.lastProgressUIUpdate[id] ?? 0
+                            // Throttle UI progress updates to ~10 Hz (always flush phase changes immediately)
+                            // and NEVER mutate `self.items` on every tick (prevents thrashing LazyVStack/sorting).
+                            guard prevPhase != progress.phase || (now - lastTick) >= 0.1 else { return }
+                            self.lastProgressUIUpdate[id] = now
                             self.liveProgress[id] = progress
-                            if let idx = self.items.firstIndex(where: { $0.id == id }) {
-                                self.items[idx].lastBytesReceived = progress.bytesReceived
-                                self.items[idx].lastTotalBytes = progress.totalBytes
-                                self.items[idx].lastFraction = progress.fraction
-                            }
                         }
                     },
                     onCheckpoint: { [weak self] state in
@@ -535,7 +546,12 @@ final class DownloadStore {
 
     private func finish(id: UUID, outputURL: URL) {
         activeTasks[id] = nil
+        lastProgressUIUpdate.removeValue(forKey: id)
         if let idx = items.firstIndex(where: { $0.id == id }) {
+            if let p = liveProgress[id] {
+                items[idx].lastBytesReceived = p.totalBytes ?? p.bytesReceived
+                items[idx].lastTotalBytes = p.totalBytes
+            }
             items[idx].status = .completed
             items[idx].outputURL = outputURL
             items[idx].completedAt = .now
@@ -551,7 +567,13 @@ final class DownloadStore {
     private func fail(id: UUID, message: String) {
         activeTasks[id]?.cancel()
         activeTasks[id] = nil
+        lastProgressUIUpdate.removeValue(forKey: id)
         if let idx = items.firstIndex(where: { $0.id == id }) {
+            if let p = liveProgress[id] {
+                items[idx].lastBytesReceived = p.bytesReceived
+                items[idx].lastTotalBytes = p.totalBytes
+                items[idx].lastFraction = p.fraction
+            }
             items[idx].status = .failed
             items[idx].errorMessage = message
         }
