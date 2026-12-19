@@ -10,6 +10,13 @@ APP_STAGE="$WORK_DIR/root/Applications/PrismDrop.app"
 SCRIPTS_DIR="$WORK_DIR/scripts"
 RES_DIR="$WORK_DIR/resources"
 ENT="$ROOT/MacApp/SafariExtension/SafariExtension.entitlements"
+APP_ENT="$ROOT/MacApp/Entitlements/PrismDrop.entitlements"
+VENDOR_ENT="$ROOT/MacApp/Entitlements/VendorBinary.entitlements"
+NOTARY_PROFILE="${NOTARY_PROFILE:-PrismDropNotary}"
+
+# Auto-detect paid Apple Developer ID certificates in the login keychain (for public notarized distribution)
+DEV_ID_APP="${DEV_ID_APP:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application:/ {print $2; exit}' || true)}"
+DEV_ID_INSTALLER="${DEV_ID_INSTALLER:-$(security find-identity -v 2>/dev/null | awk -F'"' '/Developer ID Installer:/ {print $2; exit}' || true)}"
 
 PKG_OUT="$RELEASE_DIR/PrismDrop-macOS-${ARCH}.pkg"
 ZIP_OUT="$RELEASE_DIR/PrismDrop-macOS-${ARCH}.zip"
@@ -36,21 +43,38 @@ cp -R "$ROOT/dist/PrismDrop.app" "$APP_STAGE"
 rm -rf "$APP_STAGE/Contents/Resources/ChromiumExtension"
 cp -R "$ROOT/BrowserExtension/dist/chromium" "$APP_STAGE/Contents/Resources/ChromiumExtension"
 
-# Ad-hoc sign inner-to-outer so the bundle runs on ANY Apple Silicon Mac (not locked to a local Apple Development cert)
-echo "Ad-hoc signing release bundle..."
-for bin in \
-  "$APP_STAGE/Contents/Resources/ffmpeg" \
-  "$APP_STAGE/Contents/Resources/yt-dlp" \
-  "$APP_STAGE/Contents/Resources/rqbit" \
-  "$APP_STAGE/Contents/MacOS/prismdrop-host"; do
-  if [[ -f "$bin" ]]; then
-    codesign --force --sign - --timestamp=none "$bin"
-  fi
-done
-codesign --force --sign - --timestamp=none --entitlements "$ENT" "$APP_STAGE/Contents/PlugIns/PrismDropSafariExtension.appex"
-codesign --force --sign - --timestamp=none "$APP_STAGE"
-codesign --verify --deep --strict "$APP_STAGE"
-echo "Release bundle signature verified (ad-hoc, universal macOS)."
+# Sign inner-to-outer: use Developer ID Application + Hardened Runtime if available, else ad-hoc (-)
+if [[ -n "$DEV_ID_APP" ]]; then
+  echo "Signing release bundle with: ${DEV_ID_APP} (Hardened Runtime + Timestamp)..."
+  for bin in \
+    "$APP_STAGE/Contents/Resources/ffmpeg" \
+    "$APP_STAGE/Contents/Resources/yt-dlp" \
+    "$APP_STAGE/Contents/Resources/rqbit"; do
+    if [[ -f "$bin" ]]; then
+      codesign --force --sign "$DEV_ID_APP" --options runtime --timestamp --entitlements "$VENDOR_ENT" "$bin"
+    fi
+  done
+  codesign --force --sign "$DEV_ID_APP" --options runtime --timestamp "$APP_STAGE/Contents/MacOS/prismdrop-host"
+  codesign --force --sign "$DEV_ID_APP" --options runtime --timestamp --entitlements "$ENT" "$APP_STAGE/Contents/PlugIns/PrismDropSafariExtension.appex"
+  codesign --force --sign "$DEV_ID_APP" --options runtime --timestamp --entitlements "$APP_ENT" "$APP_STAGE"
+  codesign --verify --deep --strict "$APP_STAGE"
+  echo "Developer ID Application signature verified."
+else
+  echo "No 'Developer ID Application' certificate found — ad-hoc signing release bundle..."
+  for bin in \
+    "$APP_STAGE/Contents/Resources/ffmpeg" \
+    "$APP_STAGE/Contents/Resources/yt-dlp" \
+    "$APP_STAGE/Contents/Resources/rqbit" \
+    "$APP_STAGE/Contents/MacOS/prismdrop-host"; do
+    if [[ -f "$bin" ]]; then
+      codesign --force --sign - --timestamp=none "$bin"
+    fi
+  done
+  codesign --force --sign - --timestamp=none --entitlements "$ENT" "$APP_STAGE/Contents/PlugIns/PrismDropSafariExtension.appex"
+  codesign --force --sign - --timestamp=none "$APP_STAGE"
+  codesign --verify --deep --strict "$APP_STAGE"
+  echo "Release bundle signature verified (ad-hoc)."
+fi
 
 # 1. Build portable ZIP (preserves symlinks, xattrs & signatures; used by install.sh & direct download)
 echo "Creating ${ZIP_OUT}..."
@@ -194,11 +218,46 @@ pkgbuild \
   "$WORK_DIR/PrismDrop-component.pkg"
 
 echo "Building product installer -> ${PKG_OUT}..."
-productbuild \
-  --distribution "$WORK_DIR/distribution.xml" \
-  --resources "$RES_DIR" \
-  --package-path "$WORK_DIR" \
-  "$PKG_OUT"
+if [[ -n "$DEV_ID_INSTALLER" ]]; then
+  echo "Signing installer package with: ${DEV_ID_INSTALLER}..."
+  productbuild \
+    --distribution "$WORK_DIR/distribution.xml" \
+    --resources "$RES_DIR" \
+    --package-path "$WORK_DIR" \
+    --sign "$DEV_ID_INSTALLER" \
+    --timestamp \
+    "$PKG_OUT"
+else
+  productbuild \
+    --distribution "$WORK_DIR/distribution.xml" \
+    --resources "$RES_DIR" \
+    --package-path "$WORK_DIR" \
+    "$PKG_OUT"
+fi
+
+# 4. Notarize & staple automatically when Developer ID certs + notarytool profile are configured
+if [[ -n "$DEV_ID_APP" && "${SKIP_NOTARIZE:-0}" != "1" ]]; then
+  if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then
+    echo "Submitting ${ZIP_OUT} to Apple Notary Service (profile: ${NOTARY_PROFILE})..."
+    xcrun notarytool submit "$ZIP_OUT" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$APP_STAGE"
+    # Re-create ZIP containing the stapled PrismDrop.app
+    rm -f "$ZIP_OUT"
+    ditto -c -k --sequesterRsrc --keepParent "$APP_STAGE" "$ZIP_OUT"
+    spctl -a -vvv -t exec "$APP_STAGE" || true
+
+    if [[ -n "$DEV_ID_INSTALLER" ]]; then
+      echo "Submitting ${PKG_OUT} to Apple Notary Service..."
+      xcrun notarytool submit "$PKG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait
+      xcrun stapler staple "$PKG_OUT"
+      spctl -a -vvv -t install "$PKG_OUT" || true
+    fi
+    echo "Notarization & stapling complete!"
+  else
+    echo "NOTE: Developer ID cert found, but notarytool profile '${NOTARY_PROFILE}' is not configured yet."
+    echo "Run once: xcrun notarytool store-credentials \"${NOTARY_PROFILE}\" --apple-id <email> --team-id <TEAM_ID> --password <app-specific-password>"
+  fi
+fi
 
 rm -rf "$WORK_DIR"
 
