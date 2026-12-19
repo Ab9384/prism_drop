@@ -5,17 +5,40 @@ const drmEl = document.getElementById("drm-banner");
 const listEl = document.getElementById("list");
 const pingBtn = document.getElementById("ping-btn");
 const grabPageBtn = document.getElementById("grab-page");
+const enabledToggle = document.getElementById("enabled-toggle");
+const interceptRow = document.getElementById("intercept-row");
 const interceptToggle = document.getElementById("intercept-toggle");
 
-if (interceptToggle) {
+function syncToggleUI() {
+  const on = enabledToggle ? enabledToggle.checked : true;
+  if (interceptToggle) interceptToggle.disabled = !on;
+  if (interceptRow) interceptRow.style.opacity = on ? "1" : "0.45";
+}
+
+if (enabledToggle || interceptToggle) {
   api.runtime.sendMessage({ cmd: "get-settings" }).then((res) => {
-    if (res && typeof res.interceptDownloads === "boolean") {
-      interceptToggle.checked = res.interceptDownloads;
+    if (res) {
+      if (enabledToggle && typeof res.extensionEnabled === "boolean") {
+        enabledToggle.checked = res.extensionEnabled;
+      }
+      if (interceptToggle && typeof res.interceptDownloads === "boolean") {
+        interceptToggle.checked = res.interceptDownloads;
+      }
+      syncToggleUI();
     }
   }).catch(() => {});
-  interceptToggle.addEventListener("change", () => {
-    api.runtime.sendMessage({ cmd: "set-intercept", enabled: interceptToggle.checked }).catch(() => {});
-  });
+
+  if (enabledToggle) {
+    enabledToggle.addEventListener("change", () => {
+      syncToggleUI();
+      api.runtime.sendMessage({ cmd: "set-extension-enabled", enabled: enabledToggle.checked }).catch(() => {});
+    });
+  }
+  if (interceptToggle) {
+    interceptToggle.addEventListener("change", () => {
+      api.runtime.sendMessage({ cmd: "set-intercept", enabled: interceptToggle.checked }).catch(() => {});
+    });
+  }
 }
 
 let activeTab = null;

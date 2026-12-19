@@ -71,8 +71,28 @@ async function clearTabState(tabId) {
   updateBadge(tabId, emptyTabState());
 }
 
+let cachedExtensionEnabled = true;
+
+async function isExtensionEnabled() {
+  try {
+    if (api.storage?.local) {
+      const res = await api.storage.local.get("extensionEnabled");
+      if (typeof res?.extensionEnabled === "boolean") {
+        cachedExtensionEnabled = res.extensionEnabled;
+        return res.extensionEnabled;
+      }
+    }
+  } catch (_) {}
+  return cachedExtensionEnabled;
+}
+
 function updateBadge(tabId, state) {
   try {
+    if (!cachedExtensionEnabled) {
+      api.action?.setBadgeText?.({ tabId, text: "OFF" });
+      api.action?.setBadgeBackgroundColor?.({ tabId, color: "#6B7280" });
+      return;
+    }
     const count = state.streams.length;
     const text = count > 0 ? (count > 99 ? "99+" : String(count)) : "";
     api.action?.setBadgeText?.({ tabId, text });
@@ -81,6 +101,20 @@ function updateBadge(tabId, state) {
     }
   } catch (_) {}
 }
+
+async function refreshAllTabBadges() {
+  try {
+    const tabs = await api.tabs.query({});
+    for (const t of tabs) {
+      if (t.id != null) {
+        const state = await getTabState(t.id);
+        updateBadge(t.id, state);
+      }
+    }
+  } catch (_) {}
+}
+
+isExtensionEnabled().then(() => refreshAllTabBadges()).catch(() => {});
 
 function normalizeForDedupe(rawUrl) {
   try {
@@ -340,6 +374,7 @@ api.runtime?.onStartup?.addListener(setupContextMenus);
 // ---------------------------------------------------------------------------
 
 async function isInterceptEnabled() {
+  if (!(await isExtensionEnabled())) return false;
   try {
     if (api.storage?.local) {
       const res = await api.storage.local.get("interceptDownloads");
@@ -819,7 +854,24 @@ api.runtime?.onMessage?.addListener((msg, sender, sendResponse) => {
         return await handleFileGrab(tabId, msg.url, msg.filename, msg.page);
       }
       case "get-settings": {
-        return { ok: true, interceptDownloads: await isInterceptEnabled() };
+        const extOn = await isExtensionEnabled();
+        let intercept = true;
+        try {
+          if (api.storage?.local) {
+            const res = await api.storage.local.get("interceptDownloads");
+            if (typeof res?.interceptDownloads === "boolean") intercept = res.interceptDownloads;
+          }
+        } catch (_) {}
+        return { ok: true, extensionEnabled: extOn, interceptDownloads: intercept };
+      }
+      case "set-extension-enabled": {
+        const on = Boolean(msg.enabled);
+        cachedExtensionEnabled = on;
+        try {
+          if (api.storage?.local) await api.storage.local.set({ extensionEnabled: on });
+        } catch (_) {}
+        await refreshAllTabBadges();
+        return { ok: true, extensionEnabled: on };
       }
       case "set-intercept": {
         try {

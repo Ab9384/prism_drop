@@ -17,10 +17,20 @@
     <button id="ping-btn" class="pill-btn" title="Check native app connection">Ping</button>
   </header>
 
-  <div class="toggle-row">
+  <div class="toggle-row master-row">
+    <div>
+      <label for="enabled-toggle" class="toggle-title">Enable PrismDrop in Browser</label>
+      <div class="toggle-sub">Turn off to use built-in browser downloads</div>
+    </div>
+    <input id="enabled-toggle" type="checkbox" checked />
+  </div>
+
+  <div class="toggle-row" id="intercept-row">
     <label for="intercept-toggle">Auto-capture all browser downloads</label>
     <input id="intercept-toggle" type="checkbox" checked />
   </div>
+
+  <div class="hint-row">Tip: Hold <strong>⌥ Option</strong> while clicking any link to download in browser once.</div>
 
   <div id="drm-banner" class="drm-banner hidden"></div>
 

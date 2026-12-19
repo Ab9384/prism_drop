@@ -17,12 +17,37 @@
   const MIN_H = 112;
 
   let hookReady = false;
+  let extensionEnabled = true;
+  let interceptDownloads = true;
   const localDRM = new Set();
   const trackedVideos = new Map(); // videoEl -> { pill, menu, hideTimer, hovered, menuOpen }
   let shadowRoot = null;
   let hostEl = null;
   let toastEl = null;
   let rafScheduled = false;
+
+  function applyEnabledState() {
+    if (hostEl) {
+      hostEl.style.display = extensionEnabled ? "" : "none";
+    }
+    if (extensionEnabled) {
+      scheduleReposition();
+    }
+  }
+
+  // Sync settings from background & react live when user toggles in popup
+  try {
+    api.storage?.onChanged?.addListener((changes, area) => {
+      if (area !== "local") return;
+      if (changes.extensionEnabled) {
+        extensionEnabled = changes.extensionEnabled.newValue !== false;
+        applyEnabledState();
+      }
+      if (changes.interceptDownloads) {
+        interceptDownloads = changes.interceptDownloads.newValue !== false;
+      }
+    });
+  } catch (_) {}
 
   // -------------------------------------------------------------------------
   // 1. Bridge with MAIN-world page-hook.js (with Safari fallback injection)
@@ -539,6 +564,7 @@
     "click",
     (ev) => {
       try {
+        if (!extensionEnabled) return;
         if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         const link = ev.target?.closest?.("a[href]");
         if (!link) return;
@@ -551,7 +577,7 @@
           });
           return;
         }
-        if (IS_SAFARI_CONTENT) {
+        if (IS_SAFARI_CONTENT && interceptDownloads) {
           const absUrl = link.href;
           if (!absUrl || !/^https?:\/\//i.test(absUrl)) return;
           const hasDownloadAttr = link.hasAttribute("download");
@@ -656,6 +682,11 @@
   }
 
   function start() {
+    safeSend({ cmd: "get-settings" }).then((res) => {
+      if (res && typeof res.extensionEnabled === "boolean") extensionEnabled = res.extensionEnabled;
+      if (res && typeof res.interceptDownloads === "boolean") interceptDownloads = res.interceptDownloads;
+      applyEnabledState();
+    });
     reportTopFrameMeta();
     scanVideos(document);
     if (document.documentElement) {
