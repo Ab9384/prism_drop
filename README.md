@@ -84,8 +84,9 @@ Download directly from **[GitHub Releases](https://github.com/Ab9384/prism_drop/
 | **Chromium Extension (`.zip`)** | [`PrismDrop-Chromium-Extension.zip`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-Chromium-Extension.zip) | Companion Manifest V3 extension (also pre-extracted automatically by the one-line installer & `.pkg`) |
 | **Checksums** | [`SHA256SUMS.txt`](https://github.com/Ab9384/prism_drop/releases/latest/download/SHA256SUMS.txt) | SHA-256 verification hashes |
 
-> **If macOS says *"Apple could not verify PrismDrop"* when opening a browser-downloaded `.pkg` or `.zip`:**  
-> Right-click the `.pkg` (or `PrismDrop.app`) → **Open** → **Open**, or run `xattr -dr com.apple.quarantine /Applications/PrismDrop.app` (the one-line installer handles this automatically).
+> **Note for browser downloads on macOS 15+ / 26:** Because PrismDrop is an open-source build without paid Apple notarization, macOS may show *"Apple could not verify PrismDrop is free of malware"*.  
+> - **Easiest fix:** Use the **One-Line Installer** above (zero Gatekeeper warning).  
+> - **If already downloaded via browser:** Click **Done** (not *Move to Bin*) → open **System Settings → Privacy & Security** → scroll to the bottom → click **Open Anyway**.
 
 ---
 
