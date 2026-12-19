@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/Swift-6.0%20%2F%20SwiftUI-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
   <img src="https://img.shields.io/badge/UI-Liquid%20Glass-5AC8FA?style=flat-square" alt="Liquid Glass" />
   <img src="https://img.shields.io/badge/Vault-AES--256%20APFS-C7A661?style=flat-square" alt="AES-256 Vault" />
+  <img src="https://img.shields.io/badge/Apple-Notarized%20Developer%20ID-30D158?style=flat-square&logo=apple&logoColor=white" alt="Apple Notarized" />
   <img src="https://img.shields.io/badge/Dependencies-Zero%20(Self--Contained)-30D158?style=flat-square" alt="Zero Dependencies" />
   <img src="https://img.shields.io/badge/License-MIT-gray?style=flat-square" alt="MIT License" />
 </p>
@@ -84,9 +85,7 @@ Download directly from **[GitHub Releases](https://github.com/Ab9384/prism_drop/
 | **Chromium Extension (`.zip`)** | [`PrismDrop-Chromium-Extension.zip`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-Chromium-Extension.zip) | Companion Manifest V3 extension (also pre-extracted automatically by the one-line installer & `.pkg`) |
 | **Checksums** | [`SHA256SUMS.txt`](https://github.com/Ab9384/prism_drop/releases/latest/download/SHA256SUMS.txt) | SHA-256 verification hashes |
 
-> **Note for browser downloads on macOS 15+ / 26:** Because PrismDrop is an open-source build without paid Apple notarization, macOS may show *"Apple could not verify PrismDrop is free of malware"*.  
-> - **Easiest fix:** Use the **One-Line Installer** above (zero Gatekeeper warning).  
-> - **If already downloaded via browser:** Click **Done** (not *Move to Bin*) → open **System Settings → Privacy & Security** → scroll to the bottom → click **Open Anyway**.
+> **Signed & Apple Notarized:** Both `PrismDrop-macOS-arm64.pkg` and `PrismDrop-macOS-arm64.zip` are signed with a verified **Developer ID** certificate, notarized by Apple, and stapled — ready to open on any Apple Silicon Mac with zero Gatekeeper warnings.
 
 ---
 

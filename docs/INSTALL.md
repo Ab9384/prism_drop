@@ -13,10 +13,9 @@ curl -fsSL https://raw.githubusercontent.com/Ab9384/prism_drop/main/install.sh |
 ```
 This automatically downloads the latest release, verifies SHA-256, installs `/Applications/PrismDrop.app`, strips browser quarantine, registers the Safari Web Extension, installs the Chromium Native Messaging bridge for all browsers, and places the Chromium extension at `~/Library/Application Support/PrismDrop/ChromiumExtension`.
 
-### Option B — Guided macOS Installer (`.pkg`)
+### Option B — Guided macOS Installer (`.pkg`) — *Apple Notarized*
 1. Download **[`PrismDrop-macOS-arm64.pkg`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-macOS-arm64.pkg)** and double-click it.
-2. If macOS says *"Apple could not verify PrismDrop is free of malware"*, click **Done** (not *Move to Bin*), then go to **System Settings → Privacy & Security** → scroll to the bottom → click **Open Anyway**. *(Or run `xattr -dr com.apple.quarantine ~/Downloads/PrismDrop-macOS-arm64.pkg && open ~/Downloads/PrismDrop-macOS-arm64.pkg` in Terminal.)*
-3. Click **Continue → Install**. The installer automatically installs `PrismDrop.app` into `/Applications`, registers the Safari extension, and configures Chrome/Brave/Arc/Edge/Vivaldi.
+2. Click **Continue → Install**. The installer is signed and notarized by Apple, installs `PrismDrop.app` into `/Applications`, registers the Safari Web Extension, and configures Chrome/Brave/Arc/Edge/Vivaldi automatically.
 
 ### Option C — Portable Archive (`.zip`)
 1. Download **[`PrismDrop-macOS-arm64.zip`](https://github.com/Ab9384/prism_drop/releases/latest/download/PrismDrop-macOS-arm64.zip)** and double-click to unzip.
